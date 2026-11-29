@@ -36,7 +36,6 @@ async def catalog_health_check(
 ) -> dict[str, str]:
     try:
         response = await catalog_client.get("api/v1/health")
-        print(f"Catalog service health check response: {response.status_code}")
         response.raise_for_status()
     except httpx.ConnectError:
         raise HTTPException(status_code=503, detail="Catalog service unavailable")
