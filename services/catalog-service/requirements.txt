@@ -3,3 +3,5 @@ uvicorn
 httpx
 pydantic-settings
 psycopg[binary]
+sqlalchemy>=2.0,<3.0
+alembic>=1.15,<2.0
