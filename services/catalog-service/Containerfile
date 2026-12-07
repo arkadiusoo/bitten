@@ -10,6 +10,10 @@ RUN useradd --uid 6767 --create-home --shell /usr/sbin/nologin appuser
 
 COPY app/ ./app/
 
+COPY alembic.ini ./alembic.ini
+
+COPY migrations/ ./migrations/
+
 RUN chmod 644 /app/app/main.py
 
 USER appuser
