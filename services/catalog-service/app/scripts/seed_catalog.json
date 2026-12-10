@@ -1,0 +1,29 @@
+[
+  {
+    "manufacturer": "Apple",
+    "name": "iPhone 14",
+    "variants": [
+      {"storage_gb": 128, "color": "Midnight"},
+      {"storage_gb": 256, "color": "Starlight"},
+      {"storage_gb": 512, "color": "Product Red"}
+    ]
+  },
+  {
+    "manufacturer": "Apple",
+    "name": "iPhone 15",
+    "variants": [
+      {"storage_gb": 128, "color": "Black"},
+      {"storage_gb": 256, "color": "Pink"},
+      {"storage_gb": 512, "color": "Blue"}
+    ]
+  },
+  {
+    "manufacturer": "Apple",
+    "name": "iPhone 16",
+    "variants": [
+      {"storage_gb": 128, "color": "White"},
+      {"storage_gb": 256, "color": "Teal"},
+      {"storage_gb": 512, "color": "Ultramarine"}
+    ]
+  }
+]
