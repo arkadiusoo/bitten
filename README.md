@@ -6,151 +6,109 @@ The project is developed incrementally as a full-stack, cloud, and DevOps portfo
 
 ## Project Status
 
-**Current milestone:** M0 — Foundation Cleanup
+**Current milestone:** Catalog Persistence
 
-Currently implemented:
+Implemented features:
 
 - FastAPI-based Catalog Service and Listing Service
-- Device variant retrieval from an in-memory repository
-- Basic service health checks
-- HTTP communication between microservices
-- Unit tests and mocked API tests
+- PostgreSQL persistence using SQLAlchemy 2.0
+- Database schema migrations with Alembic
+- Async database sessions and repository pattern
+- Repeatable seed data for Apple device models and variants
+- Device variant lookup with UUID validation and HTTP 200/404/422 responses
+- Service health checks and HTTP communication between services
+- Automated API tests with mocked dependencies
 
-Planned features include PostgreSQL persistence, listing management, IMEI checksum validation, a device Health Score Engine, and deployment to Google Cloud Platform.
+Planned features include catalog filtering, listing management, IMEI validation, Device Health Score Engine, GCP deployment, and CI/CD.
 
 ## Technology Stack
 
-- Python 3.13
-- FastAPI
-- HTTPX
-- pytest
-- Podman / Docker Compose
-
-Planned infrastructure and tooling:
-
-- PostgreSQL
-- Google Cloud Platform
-- Terraform / OpenTofu
-- GitHub Actions
+- **Backend:** Python 3.13, FastAPI, Pydantic, HTTPX
+- **Database:** PostgreSQL 17, SQLAlchemy 2.0, Psycopg 3, Alembic
+- **Testing:** pytest, FastAPI TestClient, unittest.mock
+- **Local Infrastructure:** Podman / Docker Compose
+- **Planned Cloud & DevOps:** GCP, Terraform / OpenTofu, GitHub Actions
 
 ## Prerequisites
 
-For local development on Windows 11:
-
 - Python 3.13
-- Git
-- PowerShell
-- Podman with a running Podman machine and a configured Compose provider, or Docker with Compose
+- Git and PowerShell
+- Podman with a configured Compose provider, or Docker with Compose
 
 ## Local Development
 
-Clone the repository:
+Clone the repository and prepare the environment:
 
 ```powershell
 git clone https://github.com/arkadiusoo/bitten.git
 cd bitten
-```
 
-Create and activate a Python virtual environment:
-
-```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
 
-Install Python dependencies:
-
-```powershell
 python -m pip install -r services/catalog-service/requirements.txt
 python -m pip install -r services/listing-service/requirements.txt
 python -m pip install pytest
 ```
 
-Start the local services:
+Create a `.env` file from `.env.example` and configure `POSTGRES_PASSWORD`.
+
+Start the application:
 
 ```powershell
-podman machine start
 podman compose up --build -d
-podman compose ps
 ```
 
-The `podman machine start` command is unnecessary if the machine is already running.
+Apply database migrations and load sample catalog data:
 
-Docker users can replace `podman compose` with `docker compose`.
+```powershell
+podman compose run --rm catalog-service python -m alembic upgrade head
+podman compose run --rm catalog-service python -m app.scripts.seed_catalog
+```
 
-Stop the services:
+The seed creates 3 Apple device models and 9 variants on an empty database. Repeated execution does not duplicate existing records.
+
+Stop the environment:
 
 ```powershell
 podman compose down
 ```
 
+The PostgreSQL named volume preserves data across container restarts.
+
 ## Service Endpoints
 
 | Service | Endpoint | Expected Status |
 | --- | --- | --- |
-| Catalog | `http://127.0.0.1:8001/api/v1/health` | 200 |
-| Catalog | `http://127.0.0.1:8001/api/v1/variants/variant-001` | 200 |
-| Catalog | `http://127.0.0.1:8001/api/v1/variants/variant-999` | 404 |
-| Listing | `http://127.0.0.1:8002/api/v1/health` | 200 |
-| Listing | `http://127.0.0.1:8002/api/v1/health/catalog` | 200 when Catalog is available |
+| Catalog | `GET /api/v1/health` | 200 |
+| Catalog | `GET /api/v1/health/database` | 200 when connected |
+| Catalog | `GET /api/v1/variants/{variant_id}` | 200 / 404 / 422 |
+| Listing | `GET /api/v1/health` | 200 |
+| Listing | `GET /api/v1/health/catalog` | 200 when available |
 
-Interactive API documentation:
+Service URLs:
 
 - Catalog Service: http://127.0.0.1:8001/docs
 - Listing Service: http://127.0.0.1:8002/docs
 
-Verify the running services:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8001/api/v1/health
-Invoke-RestMethod http://127.0.0.1:8002/api/v1/health
-Invoke-RestMethod http://127.0.0.1:8002/api/v1/health/catalog
-Invoke-RestMethod http://127.0.0.1:8001/api/v1/variants/variant-001
-```
+Variant IDs are UUIDs generated when records are inserted. Use an existing UUID from PostgreSQL to test a successful lookup.
 
 ## Running Tests
 
-Automated tests use pytest and FastAPI TestClient. Mocked API tests do not require running containers.
-
-After adding the `scripts/test-local.ps1` script, execute the complete test suite from the repository root:
+Run all service tests from the repository root:
 
 ```powershell
 .\scripts\test-local.ps1
 ```
 
-Alternatively, run each service's tests individually.
+Tests cover API responses, UUID validation, service communication, and error handling.
 
-Catalog Service:
+Catalog API tests use mocked repositories and FastAPI Dependency Overrides, so they do not require a running database.
 
-```powershell
-cd services/catalog-service
-python -m pytest tests/ -v
-cd ../..
-```
-
-Listing Service:
-
-```powershell
-$env:CATALOG_SERVICE_URL = "http://mock-catalog-service"
-
-cd services/listing-service
-python -m pytest tests/ -v
-cd ../..
-```
-
-Each test suite runs from its own service directory because both microservices use a Python package named `app`.
-
-### Testing Strategy
-
-- **Unit Tests:** Validate individual business rules.
-- **API Smoke Tests:** Verify essential FastAPI routes and expected response codes.
-- **Mocked Dependency Tests:** Verify how the Listing Service handles Catalog Service responses and failures.
-- **Local Integration Verification:** Confirm that the actual containers start and can communicate with each other.
-
-Mocked tests do not verify real container networking. Run the local services to check the complete development environment.
+PostgreSQL integration tests are planned for a future milestone.
 
 ## License
 
 This project is licensed under a custom Non-Commercial / Evaluation License — see [LICENSE](./LICENSE) for details.
 
-**Summary:** The source code is publicly available strictly for viewing, educational, and recruitment evaluation purposes. Commercial use, reproduction, or distribution without explicit written permission from the author is prohibited.
+**Summary:** The source code is publicly available for educational and recruitment evaluation purposes. Commercial use, reproduction, or distribution without explicit permission is prohibited.
