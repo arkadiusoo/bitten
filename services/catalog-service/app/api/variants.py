@@ -30,4 +30,11 @@ async def get_variant(variant_id: uuid.UUID, session: AsyncSession = Depends(get
             status_code=404,
             detail="Variant not found",
         )
-    return variant
+    device_variant = DeviceVariant(
+    id=str(variant.id),
+    model=variant.model.name,
+    storage_gb=variant.storage_gb,
+    color=variant.color,
+    active=variant.is_active,
+)
+    return device_variant
