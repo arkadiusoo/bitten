@@ -1,28 +1,11 @@
-from app.schemas import DeviceVariant
+import uuid
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from app.models.device_variant import DeviceVariant
+from sqlalchemy.orm import selectinload
 
-variants = {
-    "variant-001": DeviceVariant(
-        id="variant-001",
-        model="iPhone 15",
-        storage_gb=128,
-        color="Black",
-        active=True,
-    ),
-    "variant-002": DeviceVariant(
-        id="variant-002",
-        model="iPhone 15",
-        storage_gb=256,
-        color="Blue",
-        active=True,
-    ),
-    "variant-003": DeviceVariant(
-        id="variant-003",
-        model="iPhone 15",
-        storage_gb=512,
-        color="Red",
-        active=False,
-    ),
-}
-
-def get_variant_by_id(variant_id: str) -> DeviceVariant | None:
-    return variants.get(variant_id)
+async def get_variant_by_id(variant_id: uuid.UUID, session: AsyncSession) -> DeviceVariant | None:
+    # selectinload is used to eagerly load the related DeviceModel for the DeviceVariant, so that when you access the model attribute of the DeviceVariant, it doesn't trigger a separate database query.
+    query = select(DeviceVariant).options(selectinload(DeviceVariant.model)).where(DeviceVariant.id == variant_id)
+    result = await session.execute(query)
+    return result.scalar_one_or_none()

@@ -9,21 +9,10 @@ from app.models.base import Base
 from app.models.device_model import DeviceModel
 from app.models.device_variant import DeviceVariant
 
-import os
 
 from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
+from app.db.session import get_database_url
 
-# configure the database URL from environment variables
-def get_database_url() -> URL:
-    return URL.create(
-        drivername="postgresql+psycopg",
-        username=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-        host=os.environ["DB_HOST"],
-        port=int(os.environ["DB_PORT"]),
-        database=os.environ["DB_NAME"],
-    )
 # exclude the persistence_probe table from migrations
 def include_name(name, type_, parent_names):
     if type_ == "table" and name == "persistence_probe":

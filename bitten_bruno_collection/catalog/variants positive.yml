@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{catalog_service_url}}/variants/variant-001"
+  url: "{{catalog_service_url}}/variants/852851bb-2577-4c91-ac8a-c7b7082c5439"
   auth: inherit
 
 settings:
