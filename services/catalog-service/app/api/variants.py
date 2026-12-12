@@ -1,7 +1,7 @@
 import uuid
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.repositories.variant_repository import get_variant_by_id
+from app.repositories.variant_repository import get_variant_by_id, get_variants_list
 from app.schemas import DeviceVariant
 from app.db.session import get_db_session
 
@@ -38,3 +38,22 @@ async def get_variant(variant_id: uuid.UUID, session: AsyncSession = Depends(get
     active=variant.is_active,
 )
     return device_variant
+
+@router.get("", response_model=list[DeviceVariant])
+async def list_variants(session: AsyncSession = Depends(get_db_session), # Dependency injection
+                            model: str | None = None,
+                            storage_gb: int | None = Query(default=None, gt=0),
+                            color: str | None = None,
+                            ) -> list[DeviceVariant]:
+    
+    variants_list = await get_variants_list(session=session,# Dependency injection
+                                            model=model,
+                                            storage_gb=storage_gb,
+                                            color=color)
+    
+    variants_list_transformed = [DeviceVariant(id=str(variant.id),
+                                                model=variant.model.name,
+                                                storage_gb=variant.storage_gb,
+                                                color=variant.color,
+                                                active=variant.is_active,) for variant in variants_list]
+    return variants_list_transformed

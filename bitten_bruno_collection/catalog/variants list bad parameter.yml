@@ -1,0 +1,24 @@
+info:
+  name: variants list bad parameter
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{catalog_service_url}}/variants/?storage_gb=-128"
+  params:
+    - name: storage_gb
+      value: "-128"
+      type: query
+    - name: color
+      value: Black
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -23,7 +23,8 @@
     "variants": [
       {"storage_gb": 128, "color": "White"},
       {"storage_gb": 256, "color": "Teal"},
-      {"storage_gb": 512, "color": "Ultramarine"}
+      {"storage_gb": 512, "color": "Ultramarine"},
+      {"storage_gb": 2000, "color": "Ultramarine", "is_active" : false}
     ]
   }
 ]
