@@ -59,7 +59,7 @@ async def seed_catalog() -> None:
                 if existing_variant is not None:
                     continue
 
-                new_variant = DeviceVariant(model=model, storage_gb=variant_data["storage_gb"], color=variant_data["color"], is_active=True,)
+                new_variant = DeviceVariant(model=model, storage_gb=variant_data["storage_gb"], color=variant_data["color"], is_active=variant_data.get("is_active", True),)
                 session.add(new_variant)
                 variants_created += 1
 
