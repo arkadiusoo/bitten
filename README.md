@@ -6,7 +6,8 @@ The project is developed incrementally as a full-stack, cloud, and DevOps portfo
 
 ## Project Status
 
-**Current milestone:** Catalog Persistence
+**Milestone M0 — Foundation Cleanup: Completed**
+**Milestone M1 — Persistent Catalog: Completed**
 
 Implemented features:
 
@@ -15,18 +16,21 @@ Implemented features:
 - Database schema migrations with Alembic
 - Async database sessions and repository pattern
 - Repeatable seed data for Apple device models and variants
-- Device variant lookup with UUID validation and HTTP 200/404/422 responses
+- Device variant lookup with UUID validation
+- Catalog filtering by model, storage capacity, and color
+- Active variant filtering and deterministic result ordering
 - Service health checks and HTTP communication between services
-- Automated API tests with mocked dependencies
+- Automated API tests and PostgreSQL integration tests
+- Isolated database test environments using Podman Compose
 
-Planned features include catalog filtering, listing management, IMEI validation, Device Health Score Engine, GCP deployment, and CI/CD.
+Planned features include listing management, IMEI validation, Device Health Score Engine, GCP deployment, and CI/CD.
 
 ## Technology Stack
 
 - **Backend:** Python 3.13, FastAPI, Pydantic, HTTPX
 - **Database:** PostgreSQL 17, SQLAlchemy 2.0, Psycopg 3, Alembic
 - **Testing:** pytest, FastAPI TestClient, unittest.mock
-- **Local Infrastructure:** Podman / Docker Compose
+- **Local Infrastructure:** Podman / Docker Compose, PowerShell
 - **Planned Cloud & DevOps:** GCP, Terraform / OpenTofu, GitHub Actions
 
 ## Prerequisites
@@ -66,7 +70,7 @@ podman compose run --rm catalog-service python -m alembic upgrade head
 podman compose run --rm catalog-service python -m app.scripts.seed_catalog
 ```
 
-The seed creates 3 Apple device models and 9 variants on an empty database. Repeated execution does not duplicate existing records.
+The seed creates 3 Apple device models and 10 variants, including one inactive variant. Repeated execution does not duplicate existing records.
 
 Stop the environment:
 
@@ -83,8 +87,18 @@ The PostgreSQL named volume preserves data across container restarts.
 | Catalog | `GET /api/v1/health` | 200 |
 | Catalog | `GET /api/v1/health/database` | 200 when connected |
 | Catalog | `GET /api/v1/variants/{variant_id}` | 200 / 404 / 422 |
+| Catalog | `GET /api/v1/variants` | 200 |
+| Catalog | `GET /api/v1/variants?model=iPhone%2015&storage_gb=128` | 200 |
 | Listing | `GET /api/v1/health` | 200 |
 | Listing | `GET /api/v1/health/catalog` | 200 when available |
+
+**Supported catalog filters:**
+
+- `model` — exact model name
+- `storage_gb` — positive integer
+- `color` — exact color name
+
+Filters can be combined. Only active variants are returned, with deterministic ordering. Empty results return HTTP 200 with `[]`, while invalid query parameters return HTTP 422.
 
 Service URLs:
 
@@ -95,17 +109,27 @@ Variant IDs are UUIDs generated when records are inserted. Use an existing UUID 
 
 ## Running Tests
 
-Run all service tests from the repository root:
+Run tests from the repository root using the PowerShell script:
 
 ```powershell
-.\scripts\test-local.ps1
+# Unit and mocked API tests
+.\scripts\test-local.ps1 -Suite Unit
+
+# PostgreSQL integration tests
+.\scripts\test-local.ps1 -Suite Integration
+
+# All tests (default)
+.\scripts\test-local.ps1 -Suite All
 ```
 
-Tests cover API responses, UUID validation, service communication, and error handling.
+**Testing Strategy:**
 
-Catalog API tests use mocked repositories and FastAPI Dependency Overrides, so they do not require a running database.
+- **Unit & API Tests:** Validate HTTP responses, UUID validation, query parameters, and service communication using mocked dependencies.
+- **Integration Tests:** Verify real PostgreSQL queries, combined filters, empty results, inactive variants, and deterministic ordering.
 
-PostgreSQL integration tests are planned for a future milestone.
+Integration tests automatically create an isolated PostgreSQL environment, apply Alembic migrations, seed sample data, and remove test containers and volumes after execution.
+
+Unit and mocked API tests do not require running containers. Integration tests require a running Podman machine.
 
 ## License
 
