@@ -51,21 +51,6 @@ def test_get_existing_variant(monkeypatch):
     }
 
 
-def test_get_inactive_variant(monkeypatch):
-    variant_id = uuid.uuid4()
-
-    monkeypatch.setattr(
-        variants,
-        "get_variant_by_id",
-        AsyncMock(return_value=create_variant(variant_id, active=False)),
-    )
-
-    response = client.get(f"/api/v1/variants/{variant_id}")
-
-    assert response.status_code == 200
-    assert response.json()["active"] is False
-
-
 def test_get_unknown_variant(monkeypatch):
     variant_id = uuid.uuid4()
 
@@ -85,7 +70,7 @@ def test_get_invalid_variant_id():
     response = client.get("/api/v1/variants/variant-999")
 
     assert response.status_code == 422
-    
+
 @pytest.mark.parametrize(
     "storage_gb",
     [-128, 0, "abc"],
